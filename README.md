@@ -596,7 +596,7 @@ Worker 使用 Redis `BLMOVE` 命令领取任务：
 
 本阶段解决的是任务领取后立即从 Redis 完全消失的问题。
 
-当前阶段尚未实现处理中任务的超时扫描和自动恢复。如果 Worker 在推理过程中直接崩溃，任务会保留在 `kvcache:processing` 中，后续可以通过超时回收机制重新放回待处理队列。
+当前实现已经提供独立 Reaper 进程，对 processing claim 进行超时扫描，并通过 Redis Lua 脚本将失联 Worker 遗留的任务原子地重新放回待处理队列。
 
 
 ## 可靠消费机制：Processing 队列与 ACK
@@ -1132,3 +1132,8 @@ Runtime 会记录最近一次 Policy 事件：
 未注册的策略会在同步或异步入口直接返回 HTTP 400，避免无效任务进入 Redis 队列。
 
 该接口是后续 Full Cache、Sliding Window 和 Fixed Budget 策略的统一扩展基础。新增策略只需实现 `KVCachePolicy.apply()` 并注册到 Registry，无需修改 API 和 Worker 主流程。
+
+## 劳动实践实验记录
+
+- [2026 年可靠异步推理基线实验](docs/labor_practice_baseline_2026.md)
+- 原始实验数据保存在 `reports/labor_practice_2026/evidence/`。

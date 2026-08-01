@@ -1,0 +1,1 @@
+{"status":"failed","job_id":"9ae2ac0e-5373-455c-b0f0-d821dd33383f","attempts":2,"max_retries":2,"recoveries":0,"error":"simulated inference failure","last_worker_id":"kvcache-worker-688cfb848d-7gtdr","failed_at":1785588034.5886407,"dead_letter":true,"dead_letter_reason":"inference retry limit exceeded","queue_size":0}

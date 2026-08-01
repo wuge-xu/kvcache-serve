@@ -1,0 +1,1 @@
+{"status":"completed","job_id":"26582733-c17d-4b5f-8b38-a1408158a347","attempts":0,"max_retries":2,"recoveries":0,"last_worker_id":"kvcache-worker-688cfb848d-clm2l","completed_at":1785588669.8971074,"kv_policy":"noop","kv_policy_config":{},"queue_size":0}
