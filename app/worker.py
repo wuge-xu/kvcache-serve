@@ -2,6 +2,9 @@ import os
 import socket
 import time
 
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import TimeoutError as RedisTimeoutError
+
 from app.inference.backend import GenerationRequest
 from app.inference.mock_backend import mock_backend
 from app.inference.transformers_backend import transformers_backend
@@ -124,6 +127,61 @@ def process_task(task: QueueTask, queue=redis_queue, backend=None) -> str:
             )
 
 
+def dequeue_task(
+    queue,
+    worker_id: str,
+    timeout: int = 5,
+    retry_delay_seconds: float = 1.0,
+):
+    try:
+        return queue.dequeue(
+            timeout=timeout,
+            worker_id=worker_id,
+        )
+
+    except (
+        RedisConnectionError,
+        RedisTimeoutError,
+    ) as error:
+        client = getattr(
+            queue,
+            "client",
+            None,
+        )
+
+        connection_pool = getattr(
+            client,
+            "connection_pool",
+            None,
+        )
+
+        disconnect = getattr(
+            connection_pool,
+            "disconnect",
+            None,
+        )
+
+        if callable(disconnect):
+            try:
+                disconnect()
+            except Exception:
+                pass
+
+        print(
+            "[Worker] Redis dequeue failed: "
+            f"{error}. "
+            "Discarding the stale connection and "
+            f"retrying in {retry_delay_seconds}s.",
+            flush=True,
+        )
+
+        time.sleep(
+            retry_delay_seconds
+        )
+
+        return None
+
+
 def main():
     worker_id = (
         os.getenv("WORKER_ID")
@@ -135,9 +193,11 @@ def main():
     print("[Worker] Waiting for tasks from Redis...")
 
     while True:
-        task = redis_queue.dequeue(
-            timeout=5,
+        task = dequeue_task(
+            queue=redis_queue,
             worker_id=worker_id,
+            timeout=5,
+            retry_delay_seconds=1.0,
         )
 
         if task is None:
