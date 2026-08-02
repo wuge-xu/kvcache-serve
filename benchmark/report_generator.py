@@ -24,6 +24,13 @@ def load_benchmark_files(results_dir: Path):
                 "concurrency": benchmark.get("concurrency", 0),
                 "max_tokens": benchmark.get("max_tokens", 0),
                 "model": benchmark.get("model", "unknown"),
+                "kv_policy": benchmark.get("kv_policy", "unknown"),
+                "kv_policy_config": json.dumps(
+                    benchmark.get("kv_policy_config", {}),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+                "warmup": benchmark.get("warmup", 0),
                 "started_at": benchmark.get("started_at", "unknown"),
                 "total_elapsed_ms": benchmark.get("total_elapsed_ms", 0),
 
@@ -41,6 +48,23 @@ def load_benchmark_files(results_dir: Path):
                 "avg_kv_cache_tokens": summary.get("avg_kv_cache_tokens", 0),
                 "avg_kv_cache_memory_mb": summary.get("avg_kv_cache_memory_mb", 0),
                 "avg_completion_tokens": summary.get("avg_completion_tokens", 0),
+                "avg_prompt_tokens": summary.get("avg_prompt_tokens", 0),
+                "avg_kv_cache_memory_bytes": summary.get(
+                    "avg_kv_cache_memory_bytes",
+                    0,
+                ),
+                "avg_policy_tokens_before": summary.get(
+                    "avg_policy_tokens_before",
+                    0,
+                ),
+                "avg_policy_tokens_after": summary.get(
+                    "avg_policy_tokens_after",
+                    0,
+                ),
+                "avg_policy_evicted_tokens": summary.get(
+                    "avg_policy_evicted_tokens",
+                    0,
+                ),
             })
 
         except Exception as e:
@@ -52,23 +76,28 @@ def load_benchmark_files(results_dir: Path):
 def make_table_rows(records):
     rows = []
 
-    for r in records:
-        rows.append(f"""
+    for record in records:
+        rows.append(
+            f"""
         <tr>
-            <td>{r["workload"]}</td>
-            <td>{r["request_count"]}</td>
-            <td>{r["concurrency"]}</td>
-            <td>{r["max_tokens"]}</td>
-            <td>{r["avg_latency_ms"]}</td>
-            <td>{r["p95_latency_ms"]}</td>
-            <td>{r["avg_ttft_ms"]}</td>
-            <td>{r["avg_itl_ms"]}</td>
-            <td>{r["avg_tokens_per_second"]}</td>
-            <td>{r["avg_kv_cache_tokens"]}</td>
-            <td>{r["avg_kv_cache_memory_mb"]}</td>
-            <td>{r["error_rate"]}</td>
+            <td>{record["workload"]}</td>
+            <td>{record["kv_policy"]}</td>
+            <td><code>{record["kv_policy_config"]}</code></td>
+            <td>{record["request_count"]}</td>
+            <td>{record["concurrency"]}</td>
+            <td>{record["max_tokens"]}</td>
+            <td>{record["avg_latency_ms"]}</td>
+            <td>{record["p95_latency_ms"]}</td>
+            <td>{record["avg_ttft_ms"]}</td>
+            <td>{record["avg_itl_ms"]}</td>
+            <td>{record["avg_tokens_per_second"]}</td>
+            <td>{record["avg_kv_cache_tokens"]}</td>
+            <td>{record["avg_kv_cache_memory_bytes"]}</td>
+            <td>{record["avg_policy_evicted_tokens"]}</td>
+            <td>{record["error_rate"]}</td>
         </tr>
-        """)
+        """
+        )
 
     return "\n".join(rows)
 
@@ -78,10 +107,16 @@ def make_html(records):
 
     rows = make_table_rows(records)
 
-    workloads = [r["workload"] for r in records]
+    workloads = [
+        f'{r["workload"]} | {r["kv_policy"]}'
+        for r in records
+    ]
     latency_values = [r["avg_latency_ms"] for r in records]
     ttft_values = [r["avg_ttft_ms"] for r in records]
-    memory_values = [r["avg_kv_cache_memory_mb"] for r in records]
+    memory_values = [
+        r["avg_kv_cache_memory_bytes"]
+        for r in records
+    ]
     kv_tokens_values = [r["avg_kv_cache_tokens"] for r in records]
 
     return f"""<!DOCTYPE html>
@@ -149,7 +184,7 @@ def make_html(records):
         <p>
             This report summarizes benchmark results from <code>KVCache-Serve</code>.
             It compares latency, TTFT, inter-token latency, throughput, and estimated KV cache usage
-            across different workloads.
+            across different workloads and KV Cache policies.
         </p>
     </div>
 
@@ -159,6 +194,8 @@ def make_html(records):
             <thead>
                 <tr>
                     <th>Workload</th>
+                    <th>Policy</th>
+                    <th>Policy Config</th>
                     <th>Requests</th>
                     <th>Concurrency</th>
                     <th>Max Tokens</th>
@@ -168,7 +205,8 @@ def make_html(records):
                     <th>Avg ITL ms</th>
                     <th>Tokens/s</th>
                     <th>KV Tokens</th>
-                    <th>KV Memory MB</th>
+                    <th>KV Memory Bytes</th>
+                    <th>Evicted Tokens</th>
                     <th>Error Rate</th>
                 </tr>
             </thead>
@@ -236,7 +274,7 @@ def make_html(records):
         makeBarChart('latencyChart', 'Avg Latency ms', latencyValues);
         makeBarChart('ttftChart', 'Avg TTFT ms', ttftValues);
         makeBarChart('kvTokensChart', 'Avg KV Cache Tokens', kvTokensValues);
-        makeBarChart('kvMemoryChart', 'Avg KV Cache Memory MB', memoryValues);
+        makeBarChart('kvMemoryChart', 'Avg KV Cache Memory Bytes', memoryValues);
     </script>
 </body>
 </html>
@@ -259,6 +297,7 @@ def main():
         raise RuntimeError(f"No benchmark json files found in {results_dir}")
 
     html = make_html(records)
+    html = "\n".join(line.rstrip() for line in html.splitlines()) + "\n"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")

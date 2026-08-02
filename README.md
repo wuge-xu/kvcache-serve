@@ -1196,4 +1196,5 @@ Runtime 会记录最近一次 Policy 事件：
 ## 劳动实践实验记录
 
 - [2026 年可靠异步推理基线实验](docs/labor_practice_baseline_2026.md)
+- [Full 与 Sliding Window 策略对比实验](docs/labor_practice_policy_benchmark_2026.md)
 - 原始实验数据保存在 `reports/labor_practice_2026/evidence/`。

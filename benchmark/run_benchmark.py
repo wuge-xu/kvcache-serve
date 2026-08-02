@@ -24,13 +24,38 @@ def load_workload(path: str):
         return json.load(f)
 
 
-def send_request(base_url, prompt, max_tokens, model):
+def parse_json_object(raw_value):
+    try:
+        value = json.loads(raw_value)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            "kv-policy-config must be valid JSON"
+        ) from error
+
+    if not isinstance(value, dict):
+        raise ValueError(
+            "kv-policy-config must be a JSON object"
+        )
+
+    return value
+
+
+def send_request(
+    base_url,
+    prompt,
+    max_tokens,
+    model,
+    kv_policy,
+    kv_policy_config,
+):
     url = f"{base_url.rstrip('/')}/chat"
 
     payload = {
         "prompt": prompt,
         "model": model,
         "max_tokens": max_tokens,
+        "kv_policy": kv_policy,
+        "kv_policy_config": kv_policy_config,
     }
 
     start = time.perf_counter()
@@ -53,6 +78,14 @@ def send_request(base_url, prompt, max_tokens, model):
         data["status_code"] = response.status_code
         data["client_elapsed_ms"] = elapsed_ms
         data["prompt"] = prompt
+        data["requested_max_tokens"] = max_tokens
+        data["kv_policy"] = data.get(
+            "kv_policy",
+            kv_policy,
+        )
+        data["kv_policy_config"] = dict(
+            kv_policy_config
+        )
 
         return data
 
@@ -86,6 +119,19 @@ def summarize(results):
     kv_memory = collect("kv_cache_memory_mb")
     kv_tokens = collect("kv_cache_tokens")
     completion_tokens = collect("completion_tokens")
+    prompt_tokens = collect("prompt_tokens")
+    kv_memory_bytes = collect(
+        "kv_cache_memory_bytes"
+    )
+    policy_tokens_before = collect(
+        "kv_policy_tokens_before"
+    )
+    policy_tokens_after = collect(
+        "kv_policy_tokens_after"
+    )
+    policy_evicted_tokens = collect(
+        "kv_policy_evicted_tokens"
+    )
 
     summary = {
         "request_count": len(results),
@@ -106,6 +152,11 @@ def summarize(results):
         "avg_kv_cache_memory_mb": round(statistics.mean(kv_memory), 6) if kv_memory else 0.0,
 
         "avg_completion_tokens": round(statistics.mean(completion_tokens), 4) if completion_tokens else 0.0,
+        "avg_prompt_tokens": round(statistics.mean(prompt_tokens), 4) if prompt_tokens else 0.0,
+        "avg_kv_cache_memory_bytes": round(statistics.mean(kv_memory_bytes), 4) if kv_memory_bytes else 0.0,
+        "avg_policy_tokens_before": round(statistics.mean(policy_tokens_before), 4) if policy_tokens_before else 0.0,
+        "avg_policy_tokens_after": round(statistics.mean(policy_tokens_after), 4) if policy_tokens_after else 0.0,
+        "avg_policy_evicted_tokens": round(statistics.mean(policy_evicted_tokens), 4) if policy_evicted_tokens else 0.0,
     }
 
     return summary
@@ -137,14 +188,22 @@ def save_csv(path, results):
         "avg_itl_ms",
         "tokens_per_second",
         "kv_cache_tokens",
+        "kv_cache_memory_bytes",
         "kv_cache_memory_mb",
+        "kv_policy",
+        "kv_policy_config",
+        "kv_policy_applied_count",
+        "kv_policy_tokens_before",
+        "kv_policy_tokens_after",
+        "kv_policy_evicted_tokens",
+        "requested_max_tokens",
         "client_elapsed_ms",
         "error",
         "prompt",
     ]
 
     with open(path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
 
         for r in results:
@@ -161,8 +220,41 @@ def main():
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--max-tokens", type=int, default=32)
     parser.add_argument("--model", default="local-llm")
+    parser.add_argument(
+        "--kv-policy",
+        default="noop",
+    )
+    parser.add_argument(
+        "--kv-policy-config",
+        default="{}",
+    )
+    parser.add_argument(
+        "--warmup",
+        type=int,
+        default=0,
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="benchmark/results",
+    )
 
     args = parser.parse_args()
+
+    try:
+        kv_policy_config = parse_json_object(
+            args.kv_policy_config
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    if args.repeat <= 0:
+        parser.error("repeat must be positive")
+
+    if args.concurrency <= 0:
+        parser.error("concurrency must be positive")
+
+    if args.warmup < 0:
+        parser.error("warmup cannot be negative")
 
     workload = load_workload(args.workload)
     prompts = workload["prompts"]
@@ -180,7 +272,38 @@ def main():
     print(f"Concurrency:  {args.concurrency}")
     print(f"Max tokens:   {args.max_tokens}")
     print(f"Model:        {args.model}")
+    print(f"KV policy:    {args.kv_policy}")
+    print(
+        "Policy config: "
+        + json.dumps(
+            kv_policy_config,
+            ensure_ascii=False,
+        )
+    )
+    print(f"Warmup:       {args.warmup}")
     print("=============================================")
+
+    for warmup_index in range(args.warmup):
+        warmup_result = send_request(
+            args.base_url,
+            prompts[0],
+            args.max_tokens,
+            args.model,
+            args.kv_policy,
+            kv_policy_config,
+        )
+
+        if not warmup_result.get("success"):
+            raise RuntimeError(
+                "warmup request failed: "
+                + str(warmup_result.get("error"))
+            )
+
+        print(
+            "[WARMUP] "
+            f"{warmup_index + 1}/{args.warmup} "
+            f"latency={warmup_result.get('latency_ms')}ms"
+        )
 
     started_at = datetime.now().strftime("%Y%m%d_%H%M%S")
     bench_start = time.perf_counter()
@@ -195,6 +318,8 @@ def main():
                 prompt,
                 args.max_tokens,
                 args.model,
+                args.kv_policy,
+                kv_policy_config,
             )
             for prompt in tasks
         ]
@@ -224,6 +349,9 @@ def main():
             "concurrency": args.concurrency,
             "max_tokens": args.max_tokens,
             "model": args.model,
+            "kv_policy": args.kv_policy,
+            "kv_policy_config": kv_policy_config,
+            "warmup": args.warmup,
             "started_at": started_at,
             "total_elapsed_ms": total_elapsed_ms,
         },
@@ -231,11 +359,24 @@ def main():
         "results": results,
     }
 
-    result_dir = Path("benchmark/results")
+    result_dir = Path(args.output_dir)
     result_dir.mkdir(parents=True, exist_ok=True)
 
-    json_path = result_dir / f"benchmark_{workload.get('name')}_{started_at}.json"
-    csv_path = result_dir / f"benchmark_{workload.get('name')}_{started_at}.csv"
+    policy_name = (
+        str(args.kv_policy)
+        .strip()
+        .lower()
+        .replace("-", "_")
+        or "noop"
+    )
+
+    result_prefix = (
+        f"benchmark_{workload.get('name')}_"
+        f"{policy_name}_{started_at}"
+    )
+
+    json_path = result_dir / f"{result_prefix}.json"
+    csv_path = result_dir / f"{result_prefix}.csv"
 
     save_json(json_path, output)
     save_csv(csv_path, results)
