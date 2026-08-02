@@ -1,5 +1,8 @@
 from typing import Any
 
+from app.kvcache.full_policy import (
+    FullKVCachePolicy,
+)
 from app.kvcache.noop_policy import (
     NoOpKVCachePolicy,
 )
@@ -65,6 +68,10 @@ class KVCachePolicyRegistry:
 
 kv_cache_policy_registry = (
     KVCachePolicyRegistry()
+)
+
+kv_cache_policy_registry.register(
+    FullKVCachePolicy
 )
 
 kv_cache_policy_registry.register(

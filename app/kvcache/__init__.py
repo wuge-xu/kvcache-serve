@@ -1,3 +1,6 @@
+from app.kvcache.full_policy import (
+    FullKVCachePolicy,
+)
 from app.kvcache.noop_policy import (
     NoOpKVCachePolicy,
 )
@@ -13,6 +16,7 @@ from app.kvcache.registry import (
 
 
 __all__ = [
+    "FullKVCachePolicy",
     "KVCachePolicy",
     "KVCachePolicyContext",
     "KVCachePolicyResult",

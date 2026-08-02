@@ -105,7 +105,8 @@ def test_registry_normalizes_name():
 
     assert policy.name == "noop"
     assert kv_cache_policy_registry.available() == [
-        "noop"
+        "full",
+        "noop",
     ]
 
 

@@ -1133,6 +1133,24 @@ Runtime 会记录最近一次 Policy 事件：
 
 该接口是后续 Full Cache、Sliding Window 和 Fixed Budget 策略的统一扩展基础。新增策略只需实现 `KVCachePolicy.apply()` 并注册到 Registry，无需修改 API 和 Worker 主流程。
 
+### Full KV Cache 保留策略
+
+`full` 是 KV Cache 策略对比实验中的完整缓存基线。该策略在 Prefill 和每个 Decode 步骤后保留全部 Key/Value Cache，不执行裁剪或淘汰。
+
+请求示例：
+
+```json
+{
+  "prompt": "Explain KV Cache",
+  "model": "local-llm",
+  "max_tokens": 16,
+  "kv_policy": "full",
+  "kv_policy_config": {}
+}
+```
+
+使用 `full` 时，`kv_policy_evicted_tokens` 应为 `0`，最终 KV Cache token 数随 Prompt 和生成 token 数增长。后续 Sliding Window 或 Fixed Budget 实验将以该策略作为对照组。
+
 ## 劳动实践实验记录
 
 - [2026 年可靠异步推理基线实验](docs/labor_practice_baseline_2026.md)
