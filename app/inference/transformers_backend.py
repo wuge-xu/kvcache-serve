@@ -90,6 +90,44 @@ class TransformersBackend(InferenceBackend):
         kv_cache_runtime.policy_applied(result)
         return result
 
+    def build_decode_inputs(
+        self,
+        policy: KVCachePolicy,
+        next_token,
+        past_key_values,
+        prompt_tokens: int,
+        generated_tokens: int,
+        device: str,
+    ) -> dict[str, object]:
+        decode_inputs: dict[str, object] = {
+            "input_ids": next_token,
+            "past_key_values": past_key_values,
+            "use_cache": True,
+        }
+
+        if policy.requires_absolute_position_ids:
+            if generated_tokens <= 0:
+                raise ValueError(
+                    "generated_tokens must be positive "
+                    "when building absolute position_ids"
+                )
+
+            absolute_position = (
+                prompt_tokens
+                + generated_tokens
+                - 1
+            )
+
+            decode_inputs["position_ids"] = (
+                torch.tensor(
+                    [[absolute_position]],
+                    dtype=torch.long,
+                    device=device,
+                )
+            )
+
+        return decode_inputs
+
     def generate(
         self,
         request: GenerationRequest,
@@ -252,12 +290,25 @@ class TransformersBackend(InferenceBackend):
                     time.perf_counter()
                 )
 
+                decode_inputs = (
+                    self.build_decode_inputs(
+                        policy=policy,
+                        next_token=next_token,
+                        past_key_values=(
+                            past_key_values
+                        ),
+                        prompt_tokens=(
+                            prompt_tokens
+                        ),
+                        generated_tokens=len(
+                            generated_token_ids
+                        ),
+                        device=device,
+                    )
+                )
+
                 outputs = model(
-                    input_ids=next_token,
-                    past_key_values=(
-                        past_key_values
-                    ),
-                    use_cache=True,
+                    **decode_inputs
                 )
 
                 past_key_values = (

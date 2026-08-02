@@ -1151,6 +1151,48 @@ Runtime 会记录最近一次 Policy 事件：
 
 使用 `full` 时，`kv_policy_evicted_tokens` 应为 `0`，最终 KV Cache token 数随 Prompt 和生成 token 数增长。后续 Sliding Window 或 Fixed Budget 实验将以该策略作为对照组。
 
+### Sliding Window KV Cache 策略
+
+`sliding_window` 用于限制每层 KV Cache 最多保留的 token 数，`window_size` 必须是正整数。
+
+该策略不会调用 Transformers `DynamicCache.crop()`，因为该方法保留缓存前缀。KVCache-Serve 会沿 token 维度保留每层 Key 和 Value Tensor 的最近内容：
+
+    keys[..., -window_size:, :]
+    values[..., -window_size:, :]
+
+请求示例：
+
+    {
+      "prompt": "Explain KV Cache",
+      "model": "local-llm",
+      "max_tokens": 16,
+      "kv_policy": "sliding_window",
+      "kv_policy_config": {
+        "window_size": 8
+      }
+    }
+
+缓存裁剪后，Decode 会显式传递绝对 `position_ids`，避免 GPT-2 根据裁剪后的缓存长度重新计算位置编号。
+
+真实 `sshleifer/tiny-gpt2` 验证结果：
+
+| 指标 | 数值 |
+|---|---:|
+| Prompt Tokens | 22 |
+| Completion Tokens | 12 |
+| Window Size | 8 |
+| 最终 KV Cache Tokens | 8 |
+| 最终 KV Cache Memory | 256 Bytes |
+| 最后一次裁剪前 Tokens | 9 |
+| 最后一次裁剪后 Tokens | 8 |
+| 累计淘汰 Tokens | 25 |
+
+累计淘汰量包括 Prefill 后的批量裁剪，以及后续各 Decode 步骤的增量裁剪。
+
+当前策略已在 GPT-2、Transformers `DynamicCache`、batch size 为 1 的环境中验证。其他模型、Cache 类型和批处理场景仍需单独验证。
+
+原始结果：`reports/labor_practice_2026/evidence/sliding-window-real-result.json`
+
 ## 劳动实践实验记录
 
 - [2026 年可靠异步推理基线实验](docs/labor_practice_baseline_2026.md)

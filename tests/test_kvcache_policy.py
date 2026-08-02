@@ -107,6 +107,7 @@ def test_registry_normalizes_name():
     assert kv_cache_policy_registry.available() == [
         "full",
         "noop",
+        "sliding_window",
     ]
 
 

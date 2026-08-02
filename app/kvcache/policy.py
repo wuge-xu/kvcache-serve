@@ -37,6 +37,7 @@ class KVCachePolicyResult:
 
 class KVCachePolicy(ABC):
     name: str
+    requires_absolute_position_ids = False
 
     def __init__(
         self,

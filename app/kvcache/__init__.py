@@ -9,6 +9,9 @@ from app.kvcache.policy import (
     KVCachePolicyContext,
     KVCachePolicyResult,
 )
+from app.kvcache.sliding_window_policy import (
+    SlidingWindowKVCachePolicy,
+)
 from app.kvcache.registry import (
     KVCachePolicyRegistry,
     kv_cache_policy_registry,
@@ -22,5 +25,6 @@ __all__ = [
     "KVCachePolicyResult",
     "KVCachePolicyRegistry",
     "NoOpKVCachePolicy",
+    "SlidingWindowKVCachePolicy",
     "kv_cache_policy_registry",
 ]
