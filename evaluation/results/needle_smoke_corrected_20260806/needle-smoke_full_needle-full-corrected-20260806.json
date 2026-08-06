@@ -1,0 +1,234 @@
+{
+  "schema_version": "1.0",
+  "run": {
+    "schema_version": "1.0",
+    "run_id": "needle-full-corrected-20260806",
+    "dataset_name": "needle-smoke",
+    "dataset_version": "1.0",
+    "model": "local-llm",
+    "max_tokens": 16,
+    "kv_policy": "full",
+    "kv_policy_config": {},
+    "repeat": 1,
+    "seed": null,
+    "started_at": "2026-08-06T06:56:58.558934Z",
+    "notes": "Corrected Needle scoring with Full policy",
+    "metadata": {
+      "base_url": "http://127.0.0.1:18002",
+      "dataset_path": "evaluation/datasets/needle_smoke_v1.json",
+      "pass_threshold": 1.0,
+      "timeout_seconds": 120.0
+    }
+  },
+  "summary": {
+    "sample_count": 3,
+    "success_count": 3,
+    "error_count": 0,
+    "passed_count": 0,
+    "pass_rate": 0.0,
+    "average_overall_score": 0.0
+  },
+  "results": [
+    {
+      "schema_version": "1.0",
+      "run_id": "needle-full-corrected-20260806",
+      "sample_id": "needle-beginning-001",
+      "task_type": "needle_in_a_haystack",
+      "request_id": "521e59ac-a586-49c2-ac62-ebd33ce2bcc6",
+      "success": true,
+      "answer": "factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors",
+      "model": "sshleifer/tiny-gpt2",
+      "backend": "transformers",
+      "device": "cpu",
+      "kv_policy": "full",
+      "kv_policy_config": {},
+      "quality": {
+        "exact_match": 0.0,
+        "keyword_recall": 0.0,
+        "instruction_following_rate": null,
+        "format_correct": null,
+        "overall_score": 0.0,
+        "passed": false,
+        "matched_keywords": [],
+        "missing_keywords": [
+          "BLUE-731"
+        ],
+        "satisfied_instructions": [],
+        "failed_instructions": [],
+        "forbidden_keywords_found": [],
+        "failure_reasons": [
+          "answer does not exactly match reference",
+          "missing required keywords: BLUE-731"
+        ]
+      },
+      "system_metrics": {
+        "prompt_tokens": 81,
+        "completion_tokens": 16,
+        "total_tokens": 97,
+        "latency_ms": 33.67,
+        "prefill_ms": 18.33,
+        "decode_ms": 14.74,
+        "ttft_ms": 18.69,
+        "avg_itl_ms": 0.97,
+        "tokens_per_second": 475.2,
+        "kv_cache_tokens": 96,
+        "kv_cache_memory_bytes": 3072,
+        "kv_cache_memory_mb": 0.00293,
+        "kv_policy_applied_count": 16,
+        "kv_policy_tokens_before": 96,
+        "kv_policy_tokens_after": 96,
+        "kv_policy_evicted_tokens": 0,
+        "client_elapsed_ms": 44.088
+      },
+      "error": null,
+      "metadata": {
+        "repeat_index": 1,
+        "information_position": "beginning",
+        "sample_tags": [
+          "needle",
+          "smoke",
+          "beginning"
+        ],
+        "sample_metadata": {
+          "language": "en",
+          "difficulty": "smoke",
+          "answer_type": "access_code"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "run_id": "needle-full-corrected-20260806",
+      "sample_id": "needle-middle-001",
+      "task_type": "needle_in_a_haystack",
+      "request_id": "88a75a5e-02da-42e5-ab55-76ad931a977c",
+      "success": true,
+      "answer": "factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors",
+      "model": "sshleifer/tiny-gpt2",
+      "backend": "transformers",
+      "device": "cpu",
+      "kv_policy": "full",
+      "kv_policy_config": {},
+      "quality": {
+        "exact_match": 0.0,
+        "keyword_recall": 0.0,
+        "instruction_following_rate": null,
+        "format_correct": null,
+        "overall_score": 0.0,
+        "passed": false,
+        "matched_keywords": [],
+        "missing_keywords": [
+          "GREEN-428"
+        ],
+        "satisfied_instructions": [],
+        "failed_instructions": [],
+        "forbidden_keywords_found": [],
+        "failure_reasons": [
+          "answer does not exactly match reference",
+          "missing required keywords: GREEN-428"
+        ]
+      },
+      "system_metrics": {
+        "prompt_tokens": 79,
+        "completion_tokens": 16,
+        "total_tokens": 95,
+        "latency_ms": 17.27,
+        "prefill_ms": 2.94,
+        "decode_ms": 14.08,
+        "ttft_ms": 2.97,
+        "avg_itl_ms": 0.93,
+        "tokens_per_second": 926.46,
+        "kv_cache_tokens": 94,
+        "kv_cache_memory_bytes": 3008,
+        "kv_cache_memory_mb": 0.002869,
+        "kv_policy_applied_count": 16,
+        "kv_policy_tokens_before": 94,
+        "kv_policy_tokens_after": 94,
+        "kv_policy_evicted_tokens": 0,
+        "client_elapsed_ms": 20.939
+      },
+      "error": null,
+      "metadata": {
+        "repeat_index": 1,
+        "information_position": "middle",
+        "sample_tags": [
+          "needle",
+          "smoke",
+          "middle"
+        ],
+        "sample_metadata": {
+          "language": "en",
+          "difficulty": "smoke",
+          "answer_type": "access_code"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "run_id": "needle-full-corrected-20260806",
+      "sample_id": "needle-end-001",
+      "task_type": "needle_in_a_haystack",
+      "request_id": "b63ea3bc-277f-4e3d-93e7-fea3bec190a2",
+      "success": true,
+      "answer": "factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors factors",
+      "model": "sshleifer/tiny-gpt2",
+      "backend": "transformers",
+      "device": "cpu",
+      "kv_policy": "full",
+      "kv_policy_config": {},
+      "quality": {
+        "exact_match": 0.0,
+        "keyword_recall": 0.0,
+        "instruction_following_rate": null,
+        "format_correct": null,
+        "overall_score": 0.0,
+        "passed": false,
+        "matched_keywords": [],
+        "missing_keywords": [
+          "RED-956"
+        ],
+        "satisfied_instructions": [],
+        "failed_instructions": [],
+        "forbidden_keywords_found": [],
+        "failure_reasons": [
+          "answer does not exactly match reference",
+          "missing required keywords: RED-956"
+        ]
+      },
+      "system_metrics": {
+        "prompt_tokens": 79,
+        "completion_tokens": 16,
+        "total_tokens": 95,
+        "latency_ms": 18.05,
+        "prefill_ms": 3.49,
+        "decode_ms": 14.35,
+        "ttft_ms": 3.51,
+        "avg_itl_ms": 0.94,
+        "tokens_per_second": 886.43,
+        "kv_cache_tokens": 94,
+        "kv_cache_memory_bytes": 3008,
+        "kv_cache_memory_mb": 0.002869,
+        "kv_policy_applied_count": 16,
+        "kv_policy_tokens_before": 94,
+        "kv_policy_tokens_after": 94,
+        "kv_policy_evicted_tokens": 0,
+        "client_elapsed_ms": 21.353
+      },
+      "error": null,
+      "metadata": {
+        "repeat_index": 1,
+        "information_position": "end",
+        "sample_tags": [
+          "needle",
+          "smoke",
+          "end"
+        ],
+        "sample_metadata": {
+          "language": "en",
+          "difficulty": "smoke",
+          "answer_type": "access_code"
+        }
+      }
+    }
+  ]
+}

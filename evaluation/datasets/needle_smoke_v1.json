@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "dataset_name": "needle-smoke",
+  "dataset_version": "1.0",
+  "description": "Small deterministic dataset for validating information retention at the beginning, middle, and end of a context.",
+  "samples": [
+    {
+      "schema_version": "1.0",
+      "sample_id": "needle-beginning-001",
+      "task_type": "needle_in_a_haystack",
+      "prompt": "The access code is BLUE-731. The following notes describe an internal deployment review. The API service accepts inference requests. Redis stores task state. Workers execute generation jobs. Prometheus records latency and cache metrics. Kubernetes maintains service replicas. Several unrelated observations were added to make the context longer. What is the access code? Reply with only the code.",
+      "system_prompt": null,
+      "expectation": {
+        "reference_answer": "BLUE-731",
+        "required_keywords": [
+          "BLUE-731"
+        ],
+        "required_instructions": [],
+        "forbidden_keywords": [],
+        "expected_format": null,
+        "case_sensitive": false
+      },
+      "information_position": "beginning",
+      "tags": [
+        "needle",
+        "smoke",
+        "beginning"
+      ],
+      "metadata": {
+        "language": "en",
+        "difficulty": "smoke",
+        "answer_type": "access_code"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "sample_id": "needle-middle-001",
+      "task_type": "needle_in_a_haystack",
+      "prompt": "The following notes describe an internal deployment review. The API service accepts inference requests. Redis stores task state. Workers execute generation jobs. The access code is GREEN-428. Prometheus records latency and cache metrics. Kubernetes maintains service replicas. Several unrelated observations were added to make the context longer. What is the access code? Reply with only the code.",
+      "system_prompt": null,
+      "expectation": {
+        "reference_answer": "GREEN-428",
+        "required_keywords": [
+          "GREEN-428"
+        ],
+        "required_instructions": [],
+        "forbidden_keywords": [],
+        "expected_format": null,
+        "case_sensitive": false
+      },
+      "information_position": "middle",
+      "tags": [
+        "needle",
+        "smoke",
+        "middle"
+      ],
+      "metadata": {
+        "language": "en",
+        "difficulty": "smoke",
+        "answer_type": "access_code"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "sample_id": "needle-end-001",
+      "task_type": "needle_in_a_haystack",
+      "prompt": "The following notes describe an internal deployment review. The API service accepts inference requests. Redis stores task state. Workers execute generation jobs. Prometheus records latency and cache metrics. Kubernetes maintains service replicas. Several unrelated observations were added to make the context longer. The access code is RED-956. What is the access code? Reply with only the code.",
+      "system_prompt": null,
+      "expectation": {
+        "reference_answer": "RED-956",
+        "required_keywords": [
+          "RED-956"
+        ],
+        "required_instructions": [],
+        "forbidden_keywords": [],
+        "expected_format": null,
+        "case_sensitive": false
+      },
+      "information_position": "end",
+      "tags": [
+        "needle",
+        "smoke",
+        "end"
+      ],
+      "metadata": {
+        "language": "en",
+        "difficulty": "smoke",
+        "answer_type": "access_code"
+      }
+    }
+  ]
+}
