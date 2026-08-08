@@ -1198,3 +1198,45 @@ Runtime 会记录最近一次 Policy 事件：
 - [2026 年可靠异步推理基线实验](docs/labor_practice_baseline_2026.md)
 - [Full 与 Sliding Window 策略对比实验](docs/labor_practice_policy_benchmark_2026.md)
 - 原始实验数据保存在 `reports/labor_practice_2026/evidence/`。
+
+## 推理后端注册与统一路由
+
+KVCache-Serve 已建立统一的 `InferenceBackendRegistry`，同步 API 与异步 Worker 的推理后端选择逻辑。
+
+当前注册关系：
+
+| Selector | Backend |
+|---|---|
+| `local-llm` | `transformers` |
+| `transformers` | `transformers` |
+| `mock-llm` | `mock` |
+| `mock` | `mock` |
+
+统一调用链：
+
+    API / Queue Task
+    → InferenceBackendRegistry
+    → InferenceBackend
+    → GenerationResult
+
+当前实现支持：
+
+- Backend 名称与模型别名集中注册；
+- Selector 大小写和首尾空格规范化；
+- 注册冲突检测；
+- API 与 Worker 共用相同路由规则；
+- 未知 Backend 返回明确错误，不再默认回退到 Transformers；
+- 异步任务中的未知 Backend 进入现有重试和失败状态流程。
+
+真实 HTTP 验证已经通过：
+
+- `model="  MOCK-LLM  "` 成功解析到 Mock Backend，HTTP 返回 200；
+- `model="missing-backend"` 返回 HTTP 400，并列出可用 Selector。
+
+该路由层是后续接入 `VLLMBackend`、GPU Serving 与统一 Benchmark 的基础。接入新后端时，上层 API 和 Worker 不需要增加专用条件分支。
+
+详细设计与验证记录：
+
+- [推理后端注册与统一路由](docs/inference_backend_registry_phase2_step1_2026.md)
+- [KV Cache 质量评测框架阶段 1](docs/kv_cache_quality_evaluation_phase1_2026.md)
+- [KV Cache 毕业论文研究路线](docs/thesis_research_roadmap_2026.md)

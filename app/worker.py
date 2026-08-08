@@ -6,8 +6,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.inference.backend import GenerationRequest
-from app.inference.mock_backend import mock_backend
-from app.inference.transformers_backend import transformers_backend
+from app.inference.registry import inference_backend_registry
 from app.kvcache.registry import kv_cache_policy_registry
 from app.scheduler.redis_queue import QueueTask, redis_queue
 
@@ -69,22 +68,25 @@ def result_to_dict(result):
 
 
 def resolve_backend(model_name: str):
-    if model_name == "mock-llm":
-        return mock_backend
-
     if model_name == "fail-test":
         return controlled_failure_backend
 
-    return transformers_backend
+    return inference_backend_registry.resolve(
+        model_name
+    )
 
 
 def process_task(task: QueueTask, queue=redis_queue, backend=None) -> str:
     queue.set_processing(task)
 
-    selected_backend = backend or resolve_backend(task.model)
     inference_started_at = time.perf_counter()
 
     try:
+        selected_backend = (
+            backend
+            or resolve_backend(task.model)
+        )
+
         policy = kv_cache_policy_registry.create(
             task.kv_policy,
             task.kv_policy_config,

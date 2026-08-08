@@ -6,8 +6,7 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException
 
 from app.inference.backend import GenerationRequest
-from app.inference.mock_backend import mock_backend
-from app.inference.transformers_backend import transformers_backend
+from app.inference.registry import inference_backend_registry
 from app.kvcache.registry import kv_cache_policy_registry
 from app.kvcache.runtime import kv_cache_runtime
 from app.metrics.prometheus import (
@@ -29,7 +28,10 @@ router = APIRouter()
 class ChatRequest(BaseModel):
     prompt: str = Field(..., description="User prompt")
     system_prompt: str | None = Field(default=None, description="Optional system prompt")
-    model: str = Field(default="local-llm", description="local-llm or mock-llm")
+    model: str = Field(
+        default="local-llm",
+        description="Registered inference backend or model selector",
+    )
     max_tokens: int = Field(default=64, ge=1, le=512)
     kv_policy: str = Field(default="noop", description="KV Cache policy name")
     kv_policy_config: dict[str, Any] = Field(
@@ -74,6 +76,12 @@ async def chat(request: ChatRequest):
         raise HTTPException(status_code=400, detail="prompt cannot be empty")
 
     try:
+        selected_backend = (
+            inference_backend_registry.resolve(
+                request.model
+            )
+        )
+
         policy = kv_cache_policy_registry.create(
             request.kv_policy,
             request.kv_policy_config,
@@ -99,16 +107,10 @@ async def chat(request: ChatRequest):
             kv_policy_config=policy.config,
         )
 
-        if request.model == "mock-llm":
-            result = await asyncio.to_thread(
-                mock_backend.generate,
-                generation_request,
-            )
-        else:
-            result = await asyncio.to_thread(
-                transformers_backend.generate,
-                generation_request,
-            )
+        result = await asyncio.to_thread(
+            selected_backend.generate,
+            generation_request,
+        )
 
         LLM_TOKENS_GENERATED_TOTAL.inc(result.completion_tokens)
         LLM_REQUEST_TOTAL.labels(endpoint="/chat", status="success").inc()
