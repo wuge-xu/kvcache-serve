@@ -1199,11 +1199,11 @@ Runtime 会记录最近一次 Policy 事件：
 - [Full 与 Sliding Window 策略对比实验](docs/labor_practice_policy_benchmark_2026.md)
 - 原始实验数据保存在 `reports/labor_practice_2026/evidence/`。
 
-## 推理后端注册与统一路由
+## 推理后端注册、vLLM Serving 与统一 Benchmark
 
-KVCache-Serve 已建立统一的 `InferenceBackendRegistry`，同步 API 与异步 Worker 的推理后端选择逻辑。
+KVCache-Serve 当前已经完成统一推理后端抽象，并支持本地 Transformers、Mock 与远程 vLLM OpenAI-compatible Serving。
 
-当前注册关系：
+当前 Backend：
 
 | Selector | Backend |
 |---|---|
@@ -1211,32 +1211,136 @@ KVCache-Serve 已建立统一的 `InferenceBackendRegistry`，同步 API 与异�
 | `transformers` | `transformers` |
 | `mock-llm` | `mock` |
 | `mock` | `mock` |
+| `vllm` | `vllm` |
+| `vllm-llm` | `vllm` |
 
 统一调用链：
 
     API / Queue Task
     → InferenceBackendRegistry
     → InferenceBackend
+    → TransformersBackend / MockBackend / VLLMBackend
     → GenerationResult
 
-当前实现支持：
+vLLM Serving 调用链：
 
-- Backend 名称与模型别名集中注册；
-- Selector 大小写和首尾空格规范化；
-- 注册冲突检测；
-- API 与 Worker 共用相同路由规则；
-- 未知 Backend 返回明确错误，不再默认回退到 Transformers；
-- 异步任务中的未知 Backend 进入现有重试和失败状态流程。
+    Client
+    → KVCache-Serve
+    → InferenceBackendRegistry
+    → VLLMBackend
+    → HTTP
+    → vLLM OpenAI-compatible Server
+    → /v1/chat/completions
+    → GenerationResult
 
-真实 HTTP 验证已经通过：
+当前 vLLM 配置：
 
-- `model="  MOCK-LLM  "` 成功解析到 Mock Backend，HTTP 返回 200；
-- `model="missing-backend"` 返回 HTTP 400，并列出可用 Selector。
+    VLLM_BASE_URL
+    VLLM_MODEL
+    VLLM_TIMEOUT_SECONDS
+    VLLM_API_KEY
 
-该路由层是后续接入 `VLLMBackend`、GPU Serving 与统一 Benchmark 的基础。接入新后端时，上层 API 和 Worker 不需要增加专用条件分支。
+Runtime API：
+
+    GET /runtime/status
+    GET /runtime/backends
+    GET /runtime/backends/{selector}
+
+Backend Runtime 能区分：
+
+    registered
+    configured
+    healthy
+
+vLLM 状态包括：
+
+    healthy
+    unconfigured
+    unavailable
+
+已完成远端 Runtime 故障注入：
+
+    vLLM healthy
+    → 停止远端 Serving
+    → KVCache-Serve 保持存活
+    → vLLM 变为 unavailable
+    → mock / transformers 保持 healthy
+
+自动验证：
+
+    [PASS] KVCache-Serve survives remote vLLM failure
+    [PASS] vLLM health changes healthy -> unavailable
+    [PASS] local backends remain healthy
+
+### Unified Serving Benchmark v2
+
+Benchmark Runner 当前统一支持 Transformers 与 vLLM Backend。
+
+Serving 指标包括：
+
+- request throughput / RPS；
+- success throughput；
+- output token throughput；
+- total token throughput；
+- server latency；
+- client latency；
+- gateway overhead；
+- P50 / P95 / P99 latency；
+- TTFT；
+- ITL；
+- Prefill / Decode latency；
+- KV Cache tokens / memory；
+- KV Cache Policy statistics；
+- metric availability。
+
+对于当前非流式 vLLM Chat Completion 无法可靠获得的 TTFT、ITL、Prefill、Decode 与 per-request KV Cache 指标，Benchmark 明确输出 `null / n/a`，不会把占位值 `0` 当成真实性能结果。
+
+### Fake vLLM 并发验证
+
+已通过 OpenAI-compatible Fake vLLM 完成 concurrency `1 / 4 / 8` 的统一 Serving Benchmark。
+
+| Concurrency | Requests | RPS | Output TPS | P50 Client ms | P95 Client ms | P99 Client ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 30 | 259.19 | 2332.70 | 3.63 | 4.26 | 4.83 |
+| 4 | 30 | 455.65 | 4100.86 | 7.88 | 11.78 | 11.90 |
+| 8 | 30 | 447.04 | 4023.38 | 15.12 | 18.96 | 20.24 |
+
+三组共 90 个 Benchmark 请求全部成功。
+
+该实验验证的是 Backend 路由、HTTP Serving、并发压测、吞吐和尾延迟统计能力，不代表真实 GPU / vLLM 模型性能。
+
+### 当前阶段边界
+
+已完成：
+
+- 统一 InferenceBackend Registry；
+- VLLMBackend；
+- OpenAI-compatible HTTP Serving；
+- Backend Health；
+- healthy / unconfigured / unavailable；
+- 远端 Runtime 故障隔离；
+- Fake vLLM HTTP E2E；
+- Unified Serving Benchmark v2；
+- concurrency 1 / 4 / 8；
+- RPS；
+- aggregate tokens/s；
+- P50 / P95 / P99；
+- unavailable metric 语义。
+
+下一阶段重点：
+
+1. 真实 GPU vLLM；
+2. 1B-3B Instruction Model；
+3. Streaming TTFT / ITL；
+4. vLLM Prometheus Metrics；
+5. GPU utilization / memory telemetry；
+6. Continuous Batching；
+7. Kubernetes GPU Deployment；
+8. 多副本故障与恢复实验。
 
 详细设计与验证记录：
 
+- [vLLM Serving Backend 阶段记录](docs/vllm_serving_backend_phase2_2026.md)
 - [推理后端注册与统一路由](docs/inference_backend_registry_phase2_step1_2026.md)
 - [KV Cache 质量评测框架阶段 1](docs/kv_cache_quality_evaluation_phase1_2026.md)
 - [KV Cache 毕业论文研究路线](docs/thesis_research_roadmap_2026.md)

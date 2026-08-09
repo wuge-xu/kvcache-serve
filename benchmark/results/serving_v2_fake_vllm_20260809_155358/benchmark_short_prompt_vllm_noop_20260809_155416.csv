@@ -1,0 +1,31 @@
+success,status_code,request_id,requested_model,model,backend,device,prompt_tokens,completion_tokens,total_tokens,latency_ms,client_elapsed_ms,gateway_overhead_ms,prefill_ms,decode_ms,ttft_ms,avg_itl_ms,tokens_per_second,kv_cache_tokens,kv_cache_memory_bytes,kv_cache_memory_mb,kv_policy,kv_policy_config,kv_policy_applied_count,kv_policy_tokens_before,kv_policy_tokens_after,kv_policy_evicted_tokens,requested_max_tokens,error,prompt
+True,200,7105f387-2b31-454f-a3e4-039fd9ec5e00,vllm,fake-qwen,vllm,remote-vllm,5,8,13,4.7,15.91,11.21,0.0,0.0,0.0,0.0,1702.13,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,a278eba1-dcb3-48ef-9f31-415d277317ec,vllm,fake-qwen,vllm,remote-vllm,6,9,15,5.58,17.09,11.51,0.0,0.0,0.0,0.0,1612.9,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,80a2b8d2-ee82-47dd-b924-61bbb091c709,vllm,fake-qwen,vllm,remote-vllm,7,10,17,5.56,14.58,9.02,0.0,0.0,0.0,0.0,1798.56,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,fe0d9285-6c4d-4091-bf0e-a787a703960e,vllm,fake-qwen,vllm,remote-vllm,7,10,17,5.58,18.58,13.0,0.0,0.0,0.0,0.0,1792.11,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,54ac476a-4732-4493-a693-b5bea3fbe022,vllm,fake-qwen,vllm,remote-vllm,5,8,13,5.05,14.35,9.3,0.0,0.0,0.0,0.0,1584.16,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,53ae256f-f4b8-4f10-9c0b-b1edb73eb763,vllm,fake-qwen,vllm,remote-vllm,5,8,13,8.6,18.65,10.05,0.0,0.0,0.0,0.0,930.23,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,ec402299-71d0-4ccd-a86d-28273b33372a,vllm,fake-qwen,vllm,remote-vllm,6,9,15,4.42,16.52,12.1,0.0,0.0,0.0,0.0,2036.2,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,542b062f-fbff-46ba-ac7b-f263433e980e,vllm,fake-qwen,vllm,remote-vllm,6,9,15,5.31,18.96,13.65,0.0,0.0,0.0,0.0,1694.92,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,a93b0821-d15c-47cc-b575-892a4cddaf83,vllm,fake-qwen,vllm,remote-vllm,7,10,17,4.39,10.35,5.96,0.0,0.0,0.0,0.0,2277.9,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,f98740b2-81da-4e8b-9eda-91025a68b92f,vllm,fake-qwen,vllm,remote-vllm,6,9,15,4.51,13.15,8.64,0.0,0.0,0.0,0.0,1995.57,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,c6f5c81b-68bb-43f4-94a8-1371c41c4eb1,vllm,fake-qwen,vllm,remote-vllm,5,8,13,5.06,14.42,9.36,0.0,0.0,0.0,0.0,1581.03,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,1dbcfc51-f6d7-4d57-88b8-3bd4af394983,vllm,fake-qwen,vllm,remote-vllm,7,10,17,4.02,13.97,9.95,0.0,0.0,0.0,0.0,2487.56,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,021b4c2c-2c42-4fa9-a2f3-4946195936d5,vllm,fake-qwen,vllm,remote-vllm,5,8,13,4.26,17.35,13.09,0.0,0.0,0.0,0.0,1877.93,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,e4f3e1fd-fb2a-404c-856b-ce7dab2b6a2e,vllm,fake-qwen,vllm,remote-vllm,6,9,15,5.42,18.11,12.69,0.0,0.0,0.0,0.0,1660.52,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,d02f661f-8ba2-48ea-8f5a-d27eec70bffd,vllm,fake-qwen,vllm,remote-vllm,7,10,17,3.84,16.7,12.86,0.0,0.0,0.0,0.0,2604.17,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,7051a342-c5d4-445c-9940-80b39a8ef4ed,vllm,fake-qwen,vllm,remote-vllm,5,8,13,4.5,18.18,13.68,0.0,0.0,0.0,0.0,1777.78,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,6e10da52-a9d4-4467-a4f3-e4f055c4680f,vllm,fake-qwen,vllm,remote-vllm,6,9,15,5.41,20.24,14.83,0.0,0.0,0.0,0.0,1663.59,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,90d87517-1e16-44e2-936e-582f4b8c2878,vllm,fake-qwen,vllm,remote-vllm,7,10,17,3.46,14.43,10.97,0.0,0.0,0.0,0.0,2890.17,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,519dfa8c-0a66-4444-a85a-fab9d892bebd,vllm,fake-qwen,vllm,remote-vllm,5,8,13,4.6,17.47,12.87,0.0,0.0,0.0,0.0,1739.13,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,14400bda-ea83-49e6-af47-ae2d787496c0,vllm,fake-qwen,vllm,remote-vllm,6,9,15,2.88,16.01,13.13,0.0,0.0,0.0,0.0,3125.0,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,21b204cf-86f6-4dd3-945c-aa49ab739f9f,vllm,fake-qwen,vllm,remote-vllm,7,10,17,4.13,13.56,9.43,0.0,0.0,0.0,0.0,2421.31,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,edc14d80-8ef1-4c61-887c-51a02724cb0b,vllm,fake-qwen,vllm,remote-vllm,5,8,13,5.45,15.59,10.14,0.0,0.0,0.0,0.0,1467.89,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,f8125a52-c843-403c-aaea-7f1517775352,vllm,fake-qwen,vllm,remote-vllm,6,9,15,3.32,15.12,11.8,0.0,0.0,0.0,0.0,2710.84,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,beb5def1-a1b7-4f96-91b5-8d24bbb3953a,vllm,fake-qwen,vllm,remote-vllm,5,8,13,2.52,11.63,9.11,0.0,0.0,0.0,0.0,3174.6,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,669ab05b-09f7-4e4c-9db7-f2cd594f6a9e,vllm,fake-qwen,vllm,remote-vllm,7,10,17,4.21,17.34,13.13,0.0,0.0,0.0,0.0,2375.3,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,70230ad2-0c4c-419d-8845-d942a69f5486,vllm,fake-qwen,vllm,remote-vllm,6,9,15,2.71,14.99,12.28,0.0,0.0,0.0,0.0,3321.03,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,d67fcee0-2447-4cd5-8054-81d6f1e25c14,vllm,fake-qwen,vllm,remote-vllm,5,8,13,5.18,12.61,7.43,0.0,0.0,0.0,0.0,1544.4,0,0,0.0,noop,{},0,0,0,0,16,,"Hello, explain KV cache briefly."
+True,200,e4a57a32-8037-4e63-adcc-82cfbc24cc72,vllm,fake-qwen,vllm,remote-vllm,6,9,15,3.06,12.87,9.81,0.0,0.0,0.0,0.0,2941.18,0,0,0.0,noop,{},0,0,0,0,16,,What is prefill in LLM inference?
+True,200,7db47ebc-c7dd-4194-8f6e-618dba24f198,vllm,fake-qwen,vllm,remote-vllm,7,10,17,5.22,14.7,9.48,0.0,0.0,0.0,0.0,1915.71,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
+True,200,759610d4-d341-4ad6-9c9e-c757dbf21b91,vllm,fake-qwen,vllm,remote-vllm,7,10,17,2.64,9.97,7.33,0.0,0.0,0.0,0.0,3787.88,0,0,0.0,noop,{},0,0,0,0,16,,What is decode stage in transformer inference?
