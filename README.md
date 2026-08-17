@@ -1309,38 +1309,235 @@ Serving 指标包括：
 
 该实验验证的是 Backend 路由、HTTP Serving、并发压测、吞吐和尾延迟统计能力，不代表真实 GPU / vLLM 模型性能。
 
-### 当前阶段边界
+### 当前阶段：Real GPU Serving 与 KV Pressure
 
-已完成：
+Phase 2 完成 Backend Registry、VLLMBackend、Runtime Health 和 Unified Serving Benchmark 后，项目已经继续完成真实 GPU Serving 与 Long-Context KV Cache Pressure 两个阶段。
 
-- 统一 InferenceBackend Registry；
-- VLLMBackend；
-- OpenAI-compatible HTTP Serving；
-- Backend Health；
-- healthy / unconfigured / unavailable；
-- 远端 Runtime 故障隔离；
-- Fake vLLM HTTP E2E；
-- Unified Serving Benchmark v2；
-- concurrency 1 / 4 / 8；
-- RPS；
-- aggregate tokens/s；
-- P50 / P95 / P99；
-- unavailable metric 语义。
+#### Phase 3：Real GPU Streaming Serving
+
+真实实验环境：
+
+- NVIDIA RTX 3090 24GB
+- vLLM 0.27.1
+- Qwen/Qwen3-1.7B
+- Redis Server 7.2.15
+- KVCache-Serve API + Worker + Reliable Queue
+
+已完成真实异步推理链路：
+
+    API
+    → Redis pending
+    → BLMOVE
+    → processing
+    → Worker
+    → VLLMBackend
+    → vLLM
+    → Qwen3
+    → RTX 3090
+    → Result
+    → ACK
+
+Streaming Benchmark 使用：
+
+- OpenAI-compatible streaming Chat Completion
+- temperature = 0
+- thinking disabled
+- SSE usage
+- chunk_size = 128
+- Client TTFT
+- Client TPOT
+- vLLM server-side Prometheus Metrics
+
+`chunk_size=1` 曾被实际验证会产生明显 benchmark observer overhead，因此当前正式 Streaming Client 固定使用 `chunk_size=128`。
+
+RTX 3090 短请求并发实验：
+
+| Concurrency | Requests | Output TPS | Avg TTFT ms | P95 TTFT ms | Avg E2E ms | Avg TPOT ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 30 | 175.90 | 30.25 | 33.47 | 363.19 | 5.28 |
+| 4 | 30 | 598.27 | 42.06 | 51.89 | 399.38 | 5.67 |
+| 8 | 30 | 1118.29 | 55.30 | 66.91 | 423.90 | 5.85 |
+| 16 | 30 | 1821.08 | 99.81 | 111.99 | 514.99 | 6.59 |
+| 24 | 60 | 2418.93 | 102.58 | 132.96 | 527.08 | 6.74 |
+| 32 | 60 | 3190.48 | 103.38 | 156.48 | 572.45 | 7.45 |
+| 48 | 600 | 4534.66 | 95.03 | 165.68 | 653.94 | 8.87 |
+| 64 | 600 | 5235.89 | 136.01 | 245.58 | 737.38 | 9.55 |
+
+在本次 RTX 3090、Qwen3-1.7B 和短 workload 下，C48～C64 附近出现明显 throughput / latency trade-off。该结果不直接推广到其他模型或硬件。
+
+详细实验：
+
+- [真实 GPU Streaming Benchmark Phase 3](docs/real_gpu_streaming_benchmark_phase3_2026.md)
+
+#### Phase 4：Long-Context KV Cache Pressure
+
+Phase 4 新增：
+
+- `benchmark/generate_long_context_workload.py`
+- `benchmark/vllm_streaming_client.py`
+- `benchmark/vllm_metrics_sampler.py`
+- `benchmark/run_kv_pressure_benchmark.py`
+
+正式 workload 支持精确构造：
+
+- 2048 prompt tokens
+- 4096 prompt tokens
+- 7680 prompt tokens
+
+Long-context 压力实验使用真实 tokenizer 和 chat template 校验最终 token 数，并使用唯一 SHA prefix 降低跨请求 Prefix Cache 共享。
+
+当前 Phase 4 vLLM 实例的 KV Cache：
+
+    block_size = 16
+    num_gpu_blocks = 8909
+    kv_cache_size_tokens = 142544
+
+主压力 workload：
+
+    prompt = 7680 tokens
+    decode = 256 tokens
+    total = 7936 tokens/request
+    blocks = 496/request
+
+动态采集：
+
+- `kv_cache_usage_perc`
+- `num_requests_running`
+- `num_requests_waiting`
+- waiting reason = capacity
+- waiting reason = deferred
+- `num_preemptions_total`
+- `prefix_cache_queries_total`
+- `prefix_cache_hits_total`
+
+单请求 KV usage 与理论 token demand 高度一致：
+
+| Prompt | Decode | Total | Peak KV |
+|---:|---:|---:|---:|
+| 2048 | 256 | 2304 | 约 1.62% |
+| 4096 | 256 | 4352 | 约 3.05% |
+| 7680 | 256 | 7936 | 约 5.57% |
+
+主要并发结果：
+
+- C4：Peak KV 约 22.27%
+- C8：Peak KV 约 44.53%
+- C12：Peak KV 约 66.78%
+- C16：Peak KV 约 89.07%，无 preemption，但 P95 TTFT 已约 2233 ms
+- C17：Peak KV 约 94.66%，17 个请求稳定运行，无 preemption
+- C18：Peak KV 约 99.93%，出现真实 preemption
+
+C18 理论需求：
+
+    18 × 7936
+    = 142848 tokens
+
+当前容量：
+
+    142544 tokens
+
+因此理论超出：
+
+    304 tokens
+    = 19 KV blocks
+
+实际 Runtime 观察到：
+
+    running = 18
+    KV ≈ 99.93%
+    → preemption +1
+    → running 18 → 17
+    → waiting 0 → 1
+    → KV 回落到约 94.5%
+
+这与 vLLM 的 KV block allocation、scheduler preemption 和 waiting queue 机制相对应。
+
+同时实验还表明：
+
+- scheduler waiting 可以早于真正 KV exhaustion 出现；
+- `waiting_by_reason=capacity` 不能简单解释为 KV Cache 已满；
+- 明显 TTFT tail degradation 可以早于真正 preemption 出现；
+- Prefix Cache 必须使用单次实验 counter delta，不能使用服务器历史累计 hit rate。
+
+Phase 4 当前专项测试：
+
+- Long-context workload：9
+- Streaming client：9
+- Metrics sampler：10
+- KV pressure runner：14
+
+合计 **42 tests**，当前全部通过。
+
+真实 C1～C18 GPU 数据是在正式 KV Pressure Runner 完成之前通过临时实验逻辑采集；当前 Runner 是该实验流程后续的工程化实现，因此不声称已有 C1～C18 数据由正式 Runner 重跑生成。
+
+详细实验：
+
+- [Long-Context KV Cache Pressure Benchmark Phase 4](docs/long_context_kv_pressure_phase4_2026.md)
+
+### 当前项目能力
+
+当前已经形成：
+
+    Reliable Queue
+    + Backend Abstraction
+    + Real GPU Serving
+    + Streaming Benchmark
+    + vLLM Runtime Metrics
+    + Long-Context KV Pressure
+    + Scheduler / Preemption Analysis
+    + KV Policy Research Baseline
+
+已完成的核心能力包括：
+
+- FastAPI 推理 API
+- Redis Reliable Queue
+- Processing / ACK / Retry / DLQ / Reaper
+- Multi-Worker
+- Kubernetes Deployment
+- Prometheus / Grafana
+- Transformers / Mock / vLLM Backend
+- Backend Runtime Health
+- Real RTX 3090 vLLM Serving
+- Qwen3-1.7B
+- Streaming TTFT / TPOT
+- Server-side vLLM Metrics
+- Long-context exact-token workload
+- Dynamic KV pressure sampling
+- C17 / C18 KV capacity boundary
+- Real scheduler preemption
+- Full / Sliding Window KV Cache Policy
+- KV Cache Quality Evaluation Framework
+- Formal KV Pressure Benchmark Runner
+
+### 下一阶段
+
+当前不再继续无目的扩大 Serving 并发。
 
 下一阶段重点：
 
-1. 真实 GPU vLLM；
-2. 1B-3B Instruction Model；
-3. Streaming TTFT / ITL；
-4. vLLM Prometheus Metrics；
-5. GPU utilization / memory telemetry；
-6. Continuous Batching；
-7. Kubernetes GPU Deployment；
-8. 多副本故障与恢复实验。
+1. 使用正式 KV Pressure Runner 最小复现 C17 / C18；
+2. 集成 server-side TTFT / ITL / Queue / Prefill / Decode histogram delta；
+3. 可选增加 GPU utilization / VRAM sampler；
+4. 建立正式 Full KV baseline；
+5. 接入代表性 KV Cache Baseline；
+6. 在统一 workload 下比较 Quality、TTFT、TPOT、Throughput、KV usage、Preemption 与 Cache Reduction；
+7. 根据真实实验中暴露的问题设计自己的 KV Cache 方法；
+8. 后续补 Kubernetes GPU Deployment 与更完整故障实验。
 
-详细设计与验证记录：
+当前研究主线：
 
-- [vLLM Serving Backend 阶段记录](docs/vllm_serving_backend_phase2_2026.md)
+    vLLM + Instruction Model
+    → Full KV Baseline
+    → Long-Context Pressure Benchmark
+    → Representative KV Baselines
+    → Quality / Performance Diagnostics
+    → Own KV Cache Method
+
+### 详细设计与实验记录
+
+- [Long-Context KV Cache Pressure Benchmark Phase 4](docs/long_context_kv_pressure_phase4_2026.md)
+- [真实 GPU Streaming Benchmark Phase 3](docs/real_gpu_streaming_benchmark_phase3_2026.md)
+- [vLLM Serving Backend Phase 2](docs/vllm_serving_backend_phase2_2026.md)
 - [推理后端注册与统一路由](docs/inference_backend_registry_phase2_step1_2026.md)
-- [KV Cache 质量评测框架阶段 1](docs/kv_cache_quality_evaluation_phase1_2026.md)
+- [KV Cache 质量评测框架 Phase 1](docs/kv_cache_quality_evaluation_phase1_2026.md)
 - [KV Cache 毕业论文研究路线](docs/thesis_research_roadmap_2026.md)
