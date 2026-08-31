@@ -1,0 +1,6 @@
+policy,admitted_requests,average_wait_s,maximum_wait_s,average_profile_percent,maximum_profile_percent,optimization_exposure_s,aggressive_exposure_s,profile_switches
+FULL,9,2.888888888888889,7,0.0,0.0,0,0,0
+FIXED_20,9,0.5555555555555556,5,20.000000000000004,20.0,41,0,1
+FIXED_40,9,0.0,0,40.00000000000001,40.0,41,41,1
+THRESHOLD,9,0.6666666666666666,6,6.097560975609756,40.0,8,5,5
+FRONTIER,9,0.0,0,7.560975609756097,40.0,14,5,7
