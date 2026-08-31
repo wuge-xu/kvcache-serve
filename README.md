@@ -1536,6 +1536,7 @@ Phase 4 当前专项测试：
 ### 详细设计与实验记录
 
 - [Long-Context KV Cache Pressure Benchmark Phase 4](docs/long_context_kv_pressure_phase4_2026.md)
+- [Runtime Reliability Acceptance 2026-08-31](docs/runtime_reliability_acceptance_20260831.md)
 - [真实 GPU Streaming Benchmark Phase 3](docs/real_gpu_streaming_benchmark_phase3_2026.md)
 - [vLLM Serving Backend Phase 2](docs/vllm_serving_backend_phase2_2026.md)
 - [推理后端注册与统一路由](docs/inference_backend_registry_phase2_step1_2026.md)
